@@ -206,11 +206,16 @@ describe('Generics', () => {
         expectTypeOf(eventBus.publish({ id: 'test' })).toBeAny();
       });
 
-      it('publishAll method should return array of any', () => {
-        const result = eventBus.publishAll([{ id: 'test' }]);
+      it('publishAll method should return any', () => {
+        expectTypeOf(eventBus.publishAll([{ id: 'test' }])).toBeAny();
+      });
 
-        expectTypeOf(result).toBeArray();
-        expectTypeOf(result).items.toBeAny();
+      it('publishAll result should be returnable from a Promise<void> function', () => {
+        async function publishAllEvents(): Promise<void> {
+          return eventBus.publishAll([{ id: 'test' }]);
+        }
+
+        expectTypeOf(publishAllEvents).returns.resolves.toBeVoid();
       });
     });
 

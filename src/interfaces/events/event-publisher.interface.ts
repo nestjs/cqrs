@@ -36,7 +36,7 @@ export type PublisherPublishResult<P extends IEventPublisher> =
 
 export type PublisherPublishAllResult<P extends IEventPublisher> =
   P extends IEventPublisher<any, infer PublishResult, infer PublishAllResult>
-    ? P['publishAll'] extends Function
+    ? NonNullable<P['publishAll']> extends Function
       ? PublishAllResult
       : PublishResult[]
     : never;
