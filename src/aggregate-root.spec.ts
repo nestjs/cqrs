@@ -110,22 +110,37 @@ describe('AggregateRoot', () => {
         const eventBusPublishAll = vi.spyOn(eventBus, 'publishAll');
         order.place();
         order.ship();
+        const uncommittedEvents = order.getUncommittedEvents();
 
         order.commit();
 
         expect(publisher.publishAll).toHaveBeenCalledTimes(1);
         expect(publisher.publishAll).toHaveBeenCalledWith(
-          [],
+          [new OrderPlacedEvent('order-1'), new OrderShippedEvent('order-1')],
           path.defaultContext(order),
           undefined,
         );
-        // Exactly the arguments it passed before dispatcher contexts existed: the live
-        // array of uncommitted events (hence empty now) and, for merged aggregates, the aggregate.
+        // Exactly the arguments it passed before dispatcher contexts existed: the array
+        // of uncommitted events and, for merged aggregates, the aggregate.
         const [events] = eventBusPublishAll.mock.calls[0];
-        expect(events).toBe(order.getUncommittedEvents());
+        expect(events).toBe(uncommittedEvents);
         expect(eventBusPublishAll.mock.calls[0]).toHaveLength(
           path.defaultContext(order) === undefined ? 1 : 3,
         );
+        expect(order.getUncommittedEvents()).toEqual([]);
+      });
+
+      it('leaves the publisher the events, which it can still read after an await', async () => {
+        const seen: IEvent[][] = [];
+        publisher.publishAll.mockImplementation(async (events) => {
+          await Promise.resolve();
+          seen.push([...events]);
+        });
+        order.place();
+
+        await order.commit();
+
+        expect(seen).toEqual([[new OrderPlacedEvent('order-1')]]);
         expect(order.getUncommittedEvents()).toEqual([]);
       });
 
@@ -214,7 +229,7 @@ describe('AggregateRoot', () => {
         order.commit(undefined);
 
         expect(publisher.publishAll).toHaveBeenCalledWith(
-          [],
+          [new OrderPlacedEvent('order-1')],
           path.defaultContext(order),
           undefined,
         );
@@ -340,12 +355,37 @@ describe('AggregateRoot', () => {
         order.commit();
 
         expect(publisher.publishAll).toHaveBeenCalledWith(
-          [],
+          [new OrderPlacedEvent('order-1')],
           order,
           asyncContext,
         );
       });
     });
+  });
+
+  it('commits the events of a frozen aggregate', () => {
+    const publisher = createPublisher();
+    const FrozenOrder = new EventPublisher(
+      createEventBus(publisher),
+    ).mergeClassContext(
+      class extends Order {
+        constructor() {
+          super();
+          Object.freeze(this);
+        }
+      },
+    );
+    const order = new FrozenOrder();
+    order.place();
+
+    order.commit();
+
+    expect(publisher.publishAll).toHaveBeenCalledWith(
+      [new OrderPlacedEvent('order-1')],
+      order,
+      undefined,
+    );
+    expect(order.getUncommittedEvents()).toEqual([]);
   });
 
   describe('typings', () => {

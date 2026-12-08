@@ -28,7 +28,10 @@ export function WithAggregateRoot<
     implements IAggregateRoot<EventBase>
   {
     public [IS_AUTO_COMMIT_ENABLED] = false;
-    private readonly [INTERNAL_EVENTS]: EventBase[] = [];
+    // Kept in a holder so that commit() can replace the array, even on a frozen aggregate.
+    private readonly [INTERNAL_EVENTS]: { events: EventBase[] } = {
+      events: [],
+    };
 
     set autoCommit(value: boolean) {
       this[IS_AUTO_COMMIT_ENABLED] = value;
@@ -49,7 +52,7 @@ export function WithAggregateRoot<
     ): any {}
 
     commit(dispatcherContext?: unknown): any {
-      const events = this[INTERNAL_EVENTS];
+      const { events } = this[INTERNAL_EVENTS];
       // With a dispatcher context, the caller awaits the publisher, which may read
       // the events after it returns: hand it a copy, as the events are cleared below.
       const result =
@@ -57,17 +60,18 @@ export function WithAggregateRoot<
           ? this.publishAll(events)
           : this.publishAll([...events], dispatcherContext);
       // Cleared once the publisher has been called, not once it settles (as before):
-      // a caller that doesn't await must not publish the same events twice.
-      events.length = 0;
+      // a caller that doesn't await must not publish the same events twice. A new array
+      // replaces the one the publisher got, so that it can still read it after an await.
+      this[INTERNAL_EVENTS].events = [];
       return result;
     }
 
     uncommit() {
-      this[INTERNAL_EVENTS].length = 0;
+      this[INTERNAL_EVENTS].events.length = 0;
     }
 
     getUncommittedEvents(): EventBase[] {
-      return this[INTERNAL_EVENTS];
+      return this[INTERNAL_EVENTS].events;
     }
 
     loadFromHistory(history: EventBase[]) {
@@ -85,8 +89,7 @@ export function WithAggregateRoot<
     apply<T extends EventBase = EventBase>(
       event: T,
       optionsOrIsFromHistory:
-        | boolean
-        | { fromHistory?: boolean; skipHandler?: boolean } = {},
+        boolean | { fromHistory?: boolean; skipHandler?: boolean } = {},
     ): void {
       const isFromHistory =
         (typeof optionsOrIsFromHistory === 'boolean'
@@ -103,7 +106,7 @@ export function WithAggregateRoot<
         if (this.autoCommit) {
           this.publish(event);
         } else {
-          this[INTERNAL_EVENTS].push(event);
+          this[INTERNAL_EVENTS].events.push(event);
         }
       }
 

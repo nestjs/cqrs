@@ -236,8 +236,11 @@ describe('Aggregate commit with a dispatcher context', () => {
 
   it('keeps passing the aggregate as the dispatcher context without one', async () => {
     await commandBus.execute(new PlaceOrderCommand('order-5'));
+    await waitImmediate();
 
     expect(publisher.written).toHaveLength(1);
+    expect(publisher.written[0].orderIds).toEqual(['order-5']);
     expect(publisher.written[0].context).toBeInstanceOf(Order);
+    expect(OrderPlacedHandler.handled).toEqual(['order-5']);
   });
 });
