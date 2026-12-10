@@ -10,6 +10,7 @@ import {
 } from './decorators/constants.js';
 import { CommandHandlerNotFoundException } from './exceptions/command-not-found.exception.js';
 import { DefaultCommandPubSub } from './helpers/default-command-pubsub.js';
+import { resolveScopedHandler } from './helpers/resolve-scoped-handler.js';
 import { InvalidCommandHandlerException } from './index.js';
 import { CommandMetadata } from './interfaces/commands/command-metadata.interface.js';
 import {
@@ -142,12 +143,10 @@ export class CommandBus<CommandBase extends ICommand = ICommand>
         context.attachTo(command);
       }
 
-      const instance = await this.moduleRef.resolve(
-        handler.metatype!,
-        context.id,
-        {
-          strict: false,
-        },
+      const instance = await resolveScopedHandler(
+        handler,
+        context,
+        this.moduleRef,
       );
       return instance.execute(command as T & Command<unknown>);
     });

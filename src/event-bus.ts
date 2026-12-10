@@ -29,6 +29,7 @@ import {
   UnsupportedSagaScopeException,
 } from './exceptions/index.js';
 import { defaultEventIdProvider } from './helpers/default-event-id-provider.js';
+import { resolveScopedHandler } from './helpers/resolve-scoped-handler.js';
 import { DefaultPubSub } from './helpers/default-pubsub.js';
 import {
   CqrsModuleOptions,
@@ -276,12 +277,10 @@ export class EventBus<
             asyncContext,
             asyncContext.id,
           );
-          const instance = await this.moduleRef.resolve(
-            handler.metatype!,
-            asyncContext.id,
-            {
-              strict: false,
-            },
+          const instance = await resolveScopedHandler(
+            handler,
+            asyncContext,
+            this.moduleRef,
           );
           return instance.handle(event);
         };

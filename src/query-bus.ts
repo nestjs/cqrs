@@ -11,6 +11,7 @@ import {
 import { QueryHandlerNotFoundException } from './exceptions/index.js';
 import { InvalidQueryHandlerException } from './exceptions/invalid-query-handler.exception.js';
 import { DefaultQueryPubSub } from './helpers/default-query-pubsub.js';
+import { resolveScopedHandler } from './helpers/resolve-scoped-handler.js';
 import {
   CqrsModuleOptions,
   IQuery,
@@ -138,12 +139,10 @@ export class QueryBus<QueryBase extends IQuery = IQuery>
       context ??= AsyncContext.of(query) ?? new AsyncContext();
 
       this.moduleRef.registerRequestByContextId(context, context.id);
-      const instance = await this.moduleRef.resolve(
-        handler.metatype!,
-        context.id,
-        {
-          strict: false,
-        },
+      const instance = await resolveScopedHandler(
+        handler,
+        context,
+        this.moduleRef,
       );
       return instance.execute(query as T & Query<unknown>);
     });
