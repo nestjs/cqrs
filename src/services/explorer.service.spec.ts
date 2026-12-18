@@ -29,4 +29,24 @@ describe('ExplorerService', () => {
       expect(events).toHaveLength(1);
     });
   });
+
+  describe('when a factory provider also returns the handler instance', () => {
+    it('should return the handler only once', async () => {
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          OrderPlacedHandler,
+          {
+            provide: 'ORDER_PLACED_HANDLER',
+            useFactory: (handler: OrderPlacedHandler) => handler,
+            inject: [OrderPlacedHandler],
+          },
+        ],
+      }).compile();
+
+      const explorer = new ExplorerService(moduleRef.get(ModulesContainer));
+      const { events } = explorer.explore();
+
+      expect(events).toHaveLength(1);
+    });
+  });
 });

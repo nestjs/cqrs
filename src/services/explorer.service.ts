@@ -44,7 +44,22 @@ export class ExplorerService<EventBase extends IEvent = IEvent> {
     const items = modules
       .map((moduleRef) => [...moduleRef.providers.values()].map(callback))
       .reduce((a, b) => a.concat(b), []);
-    return items.filter((item) => !!item) as InstanceWrapper<T>[];
+    // A factory provider can return another provider's instance: return each instance once.
+    const explored = new Set<object>();
+    return items.filter((item) => {
+      if (!item) {
+        return false;
+      }
+      const { instance } = item;
+      if (!instance) {
+        return true;
+      }
+      if (explored.has(instance)) {
+        return false;
+      }
+      explored.add(instance);
+      return true;
+    }) as InstanceWrapper<T>[];
   }
 
   filterByMetadataKey(wrapper: InstanceWrapper, metadataKey: string) {
