@@ -48,5 +48,24 @@ describe('ExplorerService', () => {
 
       expect(events).toHaveLength(1);
     });
+
+    it('should return its class provider, whatever the order of the providers', async () => {
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          {
+            provide: 'ORDER_PLACED_HANDLER',
+            useFactory: (handler: OrderPlacedHandler) => handler,
+            inject: [OrderPlacedHandler],
+          },
+          OrderPlacedHandler,
+        ],
+      }).compile();
+
+      const explorer = new ExplorerService(moduleRef.get(ModulesContainer));
+      const { events } = explorer.explore();
+
+      expect(events).toHaveLength(1);
+      expect(events[0].metatype).toBe(OrderPlacedHandler);
+    });
   });
 });
