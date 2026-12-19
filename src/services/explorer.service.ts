@@ -44,7 +44,26 @@ export class ExplorerService<EventBase extends IEvent = IEvent> {
     const items = modules
       .map((moduleRef) => [...moduleRef.providers.values()].map(callback))
       .reduce((a, b) => a.concat(b), []);
-    return items.filter((item) => !!item) as InstanceWrapper<T>[];
+    // A factory provider can return another provider's instance: return each
+    // instance once, through its class provider when there is one.
+    const wrappers: InstanceWrapper[] = [];
+    const indexByInstance = new Map<object, number>();
+    for (const item of items) {
+      if (!item) {
+        continue;
+      }
+      const { instance } = item;
+      const index = instance ? indexByInstance.get(instance) : undefined;
+      if (index === undefined) {
+        if (instance) {
+          indexByInstance.set(instance, wrappers.length);
+        }
+        wrappers.push(item);
+      } else if (item.metatype === instance.constructor) {
+        wrappers[index] = item;
+      }
+    }
+    return wrappers as InstanceWrapper<T>[];
   }
 
   filterByMetadataKey(wrapper: InstanceWrapper, metadataKey: string) {
