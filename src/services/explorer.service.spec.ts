@@ -65,7 +65,7 @@ describe('ExplorerService', () => {
       const { events } = explorer.explore();
 
       expect(events).toHaveLength(1);
-      expect(events[0].metatype).toBe(OrderPlacedHandler);
+      expect(events?.[0]?.metatype).toBe(OrderPlacedHandler);
     });
   });
 });
