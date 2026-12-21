@@ -52,7 +52,7 @@
     "@nestjs/testing": "12.7.3",
     "@types/node": "26.6.12",
     "husky": "9.1.7",
-    "lint-staged": "17.7.0",
+    "lint-staged": "17.7.1",
     "oxlint": "1.98.0",
     "prettier": "3.10.3",
     "reflect-metadata": "0.2.2",
