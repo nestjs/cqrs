@@ -5,6 +5,10 @@ import { IEvent } from '../interfaces/index.js';
 
 export class AggregateRootStorage {
   private static storage: Array<Type<IAggregateRoot>> = [];
+  private static readonly merged = new WeakMap<
+    EventBus,
+    Array<Type<IAggregateRoot>>
+  >();
 
   static add(type: Type<IAggregateRoot>): void {
     this.storage.push(type);
@@ -30,6 +34,16 @@ export class AggregateRootStorage {
           : eventBus.publishAll(events, dispatcherContext);
       };
     }
+    this.merged.set(eventBus, this.storage);
     this.storage = [];
+  }
+
+  /**
+   * Hands the classes merged with the event bus of an application that shuts down
+   * to the next application that starts in the same process (e.g. in tests).
+   */
+  static releaseContext(eventBus: EventBus): void {
+    this.storage.push(...(this.merged.get(eventBus) ?? []));
+    this.merged.delete(eventBus);
   }
 }
