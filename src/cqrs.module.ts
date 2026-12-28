@@ -2,6 +2,7 @@ import {
   DynamicModule,
   Module,
   OnApplicationBootstrap,
+  OnModuleDestroy,
   Provider,
 } from '@nestjs/common';
 import { CommandBus } from './command-bus.js';
@@ -40,7 +41,7 @@ import { AggregateRootStorage } from './storages/aggregate-root.storage.js';
   ],
 })
 export class CqrsModule<EventBase extends IEvent = IEvent>
-  implements OnApplicationBootstrap
+  implements OnApplicationBootstrap, OnModuleDestroy
 {
   static forRoot(options?: CqrsModuleOptions): DynamicModule {
     return {
@@ -134,5 +135,9 @@ export class CqrsModule<EventBase extends IEvent = IEvent>
     this.eventBus.registerSagas(sagas);
 
     AggregateRootStorage.mergeContext(this.eventBus);
+  }
+
+  onModuleDestroy() {
+    AggregateRootStorage.releaseContext(this.eventBus);
   }
 }
