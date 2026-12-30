@@ -2,7 +2,7 @@ import {
   Inject,
   Injectable,
   Logger,
-  OnModuleDestroy,
+  OnApplicationShutdown,
   Optional,
   Type,
 } from '@nestjs/common';
@@ -79,7 +79,7 @@ export class EventBus<
     PublishAllResult = PublisherPublishAllResult<Publisher>,
   >
   extends ObservableBus<EventBase>
-  implements IEventBus<EventBase>, OnModuleDestroy
+  implements IEventBus<EventBase>, OnApplicationShutdown
 {
   protected eventIdProvider: EventIdProvider<EventBase>;
   protected readonly subscriptions: Subscription[];
@@ -126,7 +126,7 @@ export class EventBus<
     this._publisher = _publisher;
   }
 
-  onModuleDestroy() {
+  onApplicationShutdown() {
     this.subscriptions.forEach((subscription) => subscription.unsubscribe());
   }
 
