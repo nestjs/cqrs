@@ -314,7 +314,8 @@ export class EventBus<
   registerSagas(wrappers: InstanceWrapper<object>[] = []) {
     const sagas = wrappers
       .map((wrapper) => {
-        const { metatype: target } = wrapper;
+        // The metatype of a factory provider is the factory, and a value provider has none.
+        const target = wrapper.instance?.constructor ?? wrapper.metatype;
         const metadata = Reflect.getMetadata(SAGA_METADATA, target!) ?? [];
 
         if (!wrapper.isDependencyTreeStatic()) {
@@ -344,11 +345,9 @@ export class EventBus<
   protected registerHandler(
     handler: InstanceWrapper<IEventHandler<EventBase>>,
   ) {
-    const typeRef = (
-      handler.metatype || handler.inject
-        ? handler.instance?.constructor
-        : handler.metatype
-    ) as Type<IEventHandler<EventBase>>;
+    const typeRef = (handler.instance?.constructor ?? handler.metatype) as Type<
+      IEventHandler<EventBase>
+    >;
 
     const events = this.reflectEvents(typeRef);
     events.forEach((event) => {
