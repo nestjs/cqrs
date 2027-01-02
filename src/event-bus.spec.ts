@@ -47,7 +47,7 @@ describe('EventBus', () => {
         errors++;
         // A saga that resubscribes without a delay never stops; end the loop so the test fails instead of hanging.
         if (errors === LOOP_GUARD) {
-          eventBus.onModuleDestroy();
+          eventBus.onApplicationShutdown();
         }
       });
     };
@@ -73,7 +73,7 @@ describe('EventBus', () => {
     });
 
     afterEach(() => {
-      eventBus.onModuleDestroy();
+      eventBus.onApplicationShutdown();
       loggerSpy.mockRestore();
       vi.useRealTimers();
     });
