@@ -50,8 +50,8 @@
     "test:e2e": "vitest run --config vitest.config.e2e.ts"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.3.0",
-    "@commitlint/config-angular": "21.3.0",
+    "@commitlint/cli": "21.4.0",
+    "@commitlint/config-angular": "21.4.0",
     "@nestjs/common": "12.8.0",
     "@nestjs/core": "12.8.0",
     "@nestjs/testing": "12.8.0",
